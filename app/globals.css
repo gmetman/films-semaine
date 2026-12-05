@@ -312,6 +312,34 @@ a.cb:hover { opacity: .82; }
   line-height: 1.4;
   white-space: nowrap;
   width: 100%;
+  position: relative;
+}
+.vote-tooltip {
+  position: fixed;
+  transform: translate(-50%, calc(-100% - 5px));
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  background: var(--bg);
+  border: 1px solid var(--ln);
+  border-radius: 8px;
+  padding: 3px 5px;
+  box-shadow: 0 2px 8px rgba(0,0,0,.18);
+  white-space: nowrap;
+  z-index: 1000;
+  pointer-events: none;
+}
+.vt-pill {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 9px;
+  font-weight: 700;
+  flex-shrink: 0;
 }
 .vcount {
   font-weight: 400;

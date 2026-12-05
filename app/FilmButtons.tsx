@@ -1,5 +1,13 @@
 'use client'
-import { useProfile, type Choice } from './ProfileContext'
+import { useState } from 'react'
+import { useProfile, PROFILES, type Choice, type Profile } from './ProfileContext'
+
+const PROFILE_COLORS: Record<Profile, string> = {
+  Guillaume: '#1e5bd8', Pascale: '#c2185b', Arthur: '#2e7d32', Louise: '#f57c00', Manon: '#7b1fa2',
+}
+const PROFILE_INITIALS: Record<Profile, string> = {
+  Guillaume: 'G', Pascale: 'P', Arthur: 'A', Louise: 'L', Manon: 'M',
+}
 
 const WEIGHTS: Record<Choice, number> = { prefere: 3, pourquoi_pas: 1, vu: -2, no: -2 }
 
@@ -17,9 +25,14 @@ interface Props {
 
 export default function FilmButtons({ allocineId, weekDate }: Props) {
   const { prefs, voteCounts, profileVotes, activeProfiles, setChoice } = useProfile()
+  const [tip, setTip] = useState<{ choice: Choice; x: number; y: number } | null>(null)
   const myChoice = prefs[allocineId]
   const counts = voteCounts[allocineId] ?? {}
   const pv = profileVotes[allocineId] ?? {}
+
+  const votersByChoice = Object.fromEntries(
+    ACTIONS.map(({ choice }) => [choice, PROFILES.filter(p => pv[p] === choice)])
+  ) as Record<Choice, typeof PROFILES[number][]>
 
   // Score only from active profiles
   const globalScore = Array.from(activeProfiles).reduce(
@@ -43,17 +56,36 @@ export default function FilmButtons({ allocineId, weekDate }: Props) {
         {globalScore < 0 && <div className="fam-bar-fill fam-neg" style={{ width: `${pct}%` }} />}
       </div>
       <div className="btn-grid">
-        {ACTIONS.map(({ choice, icon, label, color }) => (
-          <button
-            key={choice}
-            title={choice === 'prefere' ? 'Préféré (+3)' : choice === 'pourquoi_pas' ? 'Oui… / Pourquoi pas (+1)' : choice === 'vu' ? 'Déjà vu (-2)' : 'Pas intéressé (-2)'}
-            className={`vote-btn b${color}${myChoice === choice ? ' bon' : ''}`}
-            onClick={() => setChoice(allocineId, weekDate, myChoice === choice ? null : choice)}
-          >
-            {icon} {label} <span className="vcount">{counts[choice] ?? 0}</span>
-          </button>
-        ))}
+        {ACTIONS.map(({ choice, icon, label, color }) => {
+          const voters = votersByChoice[choice]
+          return (
+            <button
+              key={choice}
+              className={`vote-btn b${color}${myChoice === choice ? ' bon' : ''}`}
+              onMouseEnter={voters.length > 0 ? e => {
+                const r = e.currentTarget.getBoundingClientRect()
+                setTip({ choice, x: r.left + r.width / 2, y: r.top })
+              } : undefined}
+              onMouseLeave={voters.length > 0 ? () => setTip(null) : undefined}
+              onClick={() => setChoice(allocineId, weekDate, myChoice === choice ? null : choice)}
+            >
+              {icon} {label} <span className="vcount">{counts[choice] ?? 0}</span>
+            </button>
+          )
+        })}
       </div>
+      {tip && (
+        <div
+          className="vote-tooltip"
+          style={{ left: tip.x, top: tip.y }}
+        >
+          {votersByChoice[tip.choice].map(p => (
+            <span key={p} className="vt-pill" style={{ background: PROFILE_COLORS[p] }}>
+              {PROFILE_INITIALS[p]}
+            </span>
+          ))}
+        </div>
+      )}
     </div>
   )
 }
